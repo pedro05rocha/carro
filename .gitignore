@@ -1,0 +1,13 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+backend/robots.json
+# JavaScript
+**/node_modules/
+**/dist/
+# local secrets
+.env
+.swc-cache/
+backend/prometheus/prometheus-cloud.yml
+backend/prometheus/grafana-cloud-token

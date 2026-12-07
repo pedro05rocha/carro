@@ -1,0 +1,38 @@
+#!/bin/bash
+# carro.sh (proposta) - arranca rosbridge, limo_bringup e o modo de câmara inicial.
+# Uso: ./carro.sh [video|pointcloud]     (por omissão: video)
+#
+# ATENÇÃO: as duas linhas "ros2 launch" abaixo são palpites. Substitui-as
+# pelas que já tens no teu carro.sh original.
+
+DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$DIR/camera_common.sh"
+
+MODE="${1:-video}"
+
+cleanup() {
+  log "a terminar tudo"
+  stop_bg camera_mode_node
+  stop_camera_users
+  stop_bg bringup
+  stop_bg rosbridge
+  exit 0
+}
+trap cleanup INT TERM
+
+# --- copiar do teu carro.sh original ---
+start_bg rosbridge ros2 launch rosbridge_server rosbridge_websocket_launch.xml
+start_bg bringup   ros2 launch limo_bringup limo_start.launch.py
+sleep 5
+# ---------------------------------------
+
+# Nó que recebe /camera_mode (publicado pelo backend) e troca de modo.
+start_bg camera_mode_node python3 "$DIR/camera_mode_node.py"
+
+# A câmara já NÃO é arrancada aqui à mão: fica a cargo dos scripts de modo.
+# (Se o limo_bringup também arrancar a câmara Orbbec, tens de o impedir,
+#  senão volta o conflito.)
+"$DIR/modo_${MODE}.sh" || log "aviso: o modo $MODE não arrancou (vê $STATE_DIR/*.log)"
+
+log "robô pronto (câmara: $(cat "$STATE_DIR/mode"))"
+wait
